@@ -6,10 +6,10 @@ import numpy as np
 
 
 class Actions(Enum):
-    right = 0
-    up = 1
-    left = 2
-    down = 3
+    RIGHT = 0
+    UP = 1
+    LEFT = 2
+    DOWN = 3
 
 
 class GridWorldEnv(gym.Env):
@@ -28,20 +28,23 @@ class GridWorldEnv(gym.Env):
                 "target": spaces.Box(0, size - 1, shape=(2,), dtype=int),
             }
         )
+        self._agent_location = np.array([-1, -1], dtype=int)
+        self._target_location = np.array([-1, -1], dtype=int)
 
-        # We have 4 actions, corresponding to "right", "up", "left", "down", "right"
+        # We have 4 actions, corresponding to "right", "up", "left", "down"
         self.action_space = spaces.Discrete(4)
 
         """
-        The following dictionary maps abstract actions from `self.action_space` to 
+        The following dictionary maps abstract actions from `self.action_space` to
         the direction we will walk in if that action is taken.
         i.e. 0 corresponds to "right", 1 to "up" etc.
+        Uses NumPy [row, col] convention where row 0 is at the top.
         """
         self._action_to_direction = {
-            Actions.right.value: np.array([1, 0]),
-            Actions.up.value: np.array([0, 1]),
-            Actions.left.value: np.array([-1, 0]),
-            Actions.down.value: np.array([0, -1]),
+            Actions.RIGHT.value: np.array([0, 1]),
+            Actions.UP.value: np.array([-1, 0]),
+            Actions.LEFT.value: np.array([0, -1]),
+            Actions.DOWN.value: np.array([1, 0]),
         }
 
         assert render_mode is None or render_mode in self.metadata["render_modes"]
@@ -58,7 +61,11 @@ class GridWorldEnv(gym.Env):
         self.clock = None
 
     def _get_obs(self):
-        return {"agent": self._agent_location, "target": self._target_location}
+        # Return copies, as users keep the observations returned to them
+        return {
+            "agent": self._agent_location.copy(),
+            "target": self._target_location.copy(),
+        }
 
     def _get_info(self):
         return {
@@ -97,7 +104,7 @@ class GridWorldEnv(gym.Env):
         self._agent_location = np.clip(
             self._agent_location + direction, 0, self.size - 1
         )
-        # An episode is done iff the agent has reached the target
+        # An episode terminates iff the agent has reached the target
         terminated = np.array_equal(self._agent_location, self._target_location)
         reward = 1 if terminated else 0  # Binary sparse rewards
         observation = self._get_obs()
@@ -127,11 +134,12 @@ class GridWorldEnv(gym.Env):
         )  # The size of a single grid square in pixels
 
         # First we draw the target
+        # Convert [row, col] to pygame (x, y) by reversing the coordinates
         pygame.draw.rect(
             canvas,
             (255, 0, 0),
             pygame.Rect(
-                pix_square_size * self._target_location,
+                pix_square_size * self._target_location[::-1],
                 (pix_square_size, pix_square_size),
             ),
         )
@@ -139,7 +147,7 @@ class GridWorldEnv(gym.Env):
         pygame.draw.circle(
             canvas,
             (0, 0, 255),
-            (self._agent_location + 0.5) * pix_square_size,
+            (self._agent_location[::-1] + 0.5) * pix_square_size,
             pix_square_size / 3,
         )
 
