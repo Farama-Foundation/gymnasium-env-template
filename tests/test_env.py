@@ -11,6 +11,9 @@ from gymnasium.utils.env_checker import check_env
 from gymnasium.wrappers import FlattenObservation
 import sys
 
+# `check_env` also renders in "human" mode, which needs a display without this
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+
 
 def test_run_env():
     with GenerateTemplate():
