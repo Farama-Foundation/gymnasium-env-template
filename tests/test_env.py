@@ -47,6 +47,9 @@ def test_run_env():
         out1, out2 = wrapped_env.reset(seed=42)
         np.testing.assert_array_equal(out1, [3, -1])
         assert wrapped_env.observation_space.contains(out1)
+        assert wrapped_env.observation_space == gymnasium.spaces.Box(
+            -4, 4, shape=(2,), dtype=int
+        )
         assert out2 == {"distance": 4.0}
 
         # The wrappers record their arguments, so `env.spec` can recreate them
